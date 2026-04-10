@@ -1,0 +1,136 @@
+.graph-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.graph-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Edges */
+.graph-svg line.edge {
+  stroke: var(--border);
+  stroke-width: 1px;
+  transition: opacity 0.15s;
+}
+
+.graph-svg line.edge.dimmed {
+  opacity: 0.1;
+}
+
+/* Nodes */
+.graph-svg g.node {
+  cursor: pointer;
+}
+
+.graph-svg g.node circle {
+  stroke: transparent;
+  stroke-width: 2px;
+  transition: opacity 0.15s, r 0.15s, stroke 0.15s;
+}
+
+.graph-svg g.node circle:hover,
+.graph-svg g.node:hover circle {
+  stroke: white;
+  stroke-opacity: 0.6;
+}
+
+.graph-svg g.node circle.pinned {
+  stroke: #f5a97f;
+  stroke-width: 2px;
+}
+
+.graph-svg g.node circle.dimmed {
+  opacity: 0.15;
+}
+
+.graph-svg g.node text {
+  fill: var(--text-muted);
+  font-size: 11px;
+  text-anchor: middle;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.15s;
+}
+
+.graph-svg g.node text.dimmed {
+  opacity: 0.1;
+}
+
+/* Controls panel */
+.graph-controls {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 180px;
+  z-index: 10;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.control-group label {
+  flex: 1;
+}
+
+.control-group select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 11px;
+  padding: 2px 4px;
+  width: 100%;
+}
+
+.control-group input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+.clear-local {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 4px 8px;
+  text-align: center;
+  transition: border-color 0.1s, color 0.1s;
+  width: 100%;
+}
+
+.clear-local:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Stats overlay */
+.graph-stats {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  bottom: 16px;
+  color: var(--text-muted);
+  font-size: 11px;
+  left: 16px;
+  padding: 4px 10px;
+  position: absolute;
+  z-index: 10;
+}

@@ -1,0 +1,86 @@
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.editor-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.editor-toolbar {
+  align-items: center;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-shrink: 0;
+  height: 36px;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+
+.editor-filename {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.view-mode-toggle {
+  display: flex;
+  gap: 2px;
+}
+
+.view-mode-toggle button {
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 3px 8px;
+  text-transform: capitalize;
+  transition: background 0.1s, color 0.1s;
+}
+
+.view-mode-toggle button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.view-mode-toggle button.active {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+
+.editor-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.editor-main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.cm-container {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cm-container > .cm-editor {
+  flex: 1;
+  height: 100%;
+}

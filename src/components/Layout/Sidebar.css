@@ -1,0 +1,163 @@
+.sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.open-vault-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 5px 8px;
+  width: 100%;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.open-vault-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sidebar-tabs button {
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 8px 0;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.sidebar-tabs button:hover {
+  color: var(--text);
+}
+
+.sidebar-tabs button.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+}
+
+.sidebar-empty {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+/* File tree */
+.tree-root-children {
+  padding: 0;
+}
+
+.tree-children {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  margin-left: 8px;
+}
+
+.tree-dir-label {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  text-align: left;
+  width: 100%;
+  transition: color 0.1s;
+}
+
+.tree-dir-label:hover {
+  color: var(--text);
+}
+
+.tree-chevron {
+  font-size: 10px;
+  width: 10px;
+  flex-shrink: 0;
+}
+
+.tree-file {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: block;
+  font-size: 13px;
+  overflow: hidden;
+  padding: 4px 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+  transition: background 0.1s, color 0.1s;
+  border-radius: 4px;
+}
+
+.tree-file:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.tree-file.active {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+
+/* Tag list */
+.tag-list {
+  padding: 4px 0;
+}
+
+.tag-item {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 12px;
+}
+
+.tag-name {
+  color: var(--green);
+  font-size: 13px;
+}
+
+.tag-count {
+  background: var(--bg-hover);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+  padding: 1px 6px;
+}

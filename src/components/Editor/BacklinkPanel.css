@@ -1,0 +1,45 @@
+.backlink-panel {
+  border-left: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  width: 200px;
+}
+
+.backlink-header {
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 8px 12px;
+  text-transform: uppercase;
+}
+
+.backlink-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.backlink-item {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  padding: 5px 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+  transition: background 0.1s;
+}
+
+.backlink-item:hover {
+  background: var(--bg-hover);
+}

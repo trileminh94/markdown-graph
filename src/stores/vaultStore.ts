@@ -16,6 +16,7 @@ interface VaultState {
   setActiveFile: (path: string) => Promise<void>;
   saveFile: (path: string, content: string) => Promise<void>;
   setContent: (content: string) => void;
+  createNote: (name: string) => Promise<void>;
   refreshGraphData: () => Promise<void>;
   subscribeToFileChanges: () => Promise<() => void>;
 }
@@ -61,6 +62,23 @@ export const useVaultStore = create<VaultState>((set, get) => ({
 
   setContent: (content: string) => {
     set({ activeFileContent: content, isDirty: true });
+  },
+
+  createNote: async (name: string) => {
+    const { vaultPath } = get();
+    if (!vaultPath) return;
+
+    const trimmed = name.trim().replace(/\.md$/, '');
+    if (!trimmed) return;
+
+    const path = `${vaultPath}/${trimmed}.md`;
+    const initialContent = `# ${trimmed}\n`;
+
+    await ipc.writeFile(path, initialContent);
+
+    // Refresh file tree without re-indexing the whole vault
+    const fileTree = await ipc.getFileTree();
+    set({ fileTree, activeFilePath: path, activeFileContent: initialContent, isDirty: false });
   },
 
   refreshGraphData: async () => {

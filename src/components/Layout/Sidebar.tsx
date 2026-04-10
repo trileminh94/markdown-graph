@@ -1,11 +1,34 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect, KeyboardEvent } from 'react';
 import { useVaultStore } from '../../stores/vaultStore';
 import type { FileEntry } from '../../lib/ipc';
 import './Sidebar.css';
 
 export default function Sidebar() {
-  const { fileTree, vaultPath, activeFilePath, setActiveFile, openVaultDialog, tags } = useVaultStore();
+  const { fileTree, vaultPath, activeFilePath, setActiveFile, openVaultDialog, tags, createNote } = useVaultStore();
   const [activeTab, setActiveTab] = useState<'files' | 'tags'>('files');
+  const [isCreating, setIsCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Focus input when it appears
+  useEffect(() => {
+    if (isCreating) inputRef.current?.focus();
+  }, [isCreating]);
+
+  const handleCreate = async () => {
+    const name = newName.trim();
+    if (name) await createNote(name);
+    setIsCreating(false);
+    setNewName('');
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') handleCreate();
+    if (e.key === 'Escape') {
+      setIsCreating(false);
+      setNewName('');
+    }
+  };
 
   return (
     <div className="sidebar-inner">
@@ -13,7 +36,34 @@ export default function Sidebar() {
         <button className="open-vault-btn" onClick={openVaultDialog} title="Open Vault">
           {vaultPath ? truncatePath(vaultPath) : 'Open Vault'}
         </button>
+        {vaultPath && (
+          <button
+            className="new-note-btn"
+            onClick={() => { setActiveTab('files'); setIsCreating(true); }}
+            title="New Note"
+          >
+            +
+          </button>
+        )}
       </div>
+
+      {isCreating && (
+        <div className="new-note-input-row">
+          <input
+            ref={inputRef}
+            className="new-note-input"
+            placeholder="Note name…"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onBlur={() => {
+              // Small delay so a click on confirm still fires
+              setTimeout(() => { setIsCreating(false); setNewName(''); }, 150);
+            }}
+          />
+          <button className="new-note-confirm" onMouseDown={handleCreate} title="Create">↵</button>
+        </div>
+      )}
 
       <div className="sidebar-tabs">
         <button

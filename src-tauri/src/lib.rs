@@ -18,6 +18,7 @@ pub fn run() {
             get_graph_data,
             get_backlinks,
             get_all_tags,
+            get_file_tree,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

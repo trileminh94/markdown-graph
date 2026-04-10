@@ -9,6 +9,9 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
 .open-vault-btn {
@@ -19,7 +22,8 @@
   cursor: pointer;
   font-size: 12px;
   padding: 5px 8px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -30,6 +34,66 @@
 .open-vault-btn:hover {
   border-color: var(--accent);
   color: var(--text);
+}
+
+.new-note-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 3px 7px;
+  flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.new-note-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.new-note-input-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-hover);
+  flex-shrink: 0;
+}
+
+.new-note-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--accent-dim);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  padding: 4px 8px;
+}
+
+.new-note-input:focus {
+  border-color: var(--accent);
+}
+
+.new-note-confirm {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 3px 7px;
+  flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.new-note-confirm:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .sidebar-tabs {

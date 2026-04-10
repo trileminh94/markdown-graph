@@ -54,6 +54,9 @@ export const ipc = {
 
   getAllTags: (): Promise<TagCount[]> =>
     invoke('get_all_tags'),
+
+  getFileTree: (): Promise<FileEntry> =>
+    invoke('get_file_tree'),
 };
 
 export const events = {

@@ -25,6 +25,7 @@ pub struct FileEntry {
 pub struct VaultManager {
     pub index: SharedIndex,
     pub in_flight: InFlightWrites,
+    pub vault_path: Mutex<Option<PathBuf>>,
 }
 
 impl VaultManager {
@@ -32,11 +33,18 @@ impl VaultManager {
         VaultManager {
             index: Arc::new(Mutex::new(VaultIndex::new())),
             in_flight: Arc::new(Mutex::new(HashSet::new())),
+            vault_path: Mutex::new(None),
         }
     }
 
     /// Open a vault directory: walk all .md files, index them, start file watcher.
     pub fn open_vault(&self, vault_path: PathBuf, app: AppHandle) -> Result<FileEntry, String> {
+        // Store vault path for later use
+        {
+            let mut vp = self.vault_path.lock().unwrap();
+            *vp = Some(vault_path.clone());
+        }
+
         // Reset index
         {
             let mut idx = self.index.lock().unwrap();
@@ -155,6 +163,15 @@ impl VaultManager {
                 count: paths.len(),
             })
             .collect()
+    }
+
+    /// Rebuild and return the file tree for the current vault (no re-indexing).
+    pub fn get_file_tree(&self) -> Result<FileEntry, String> {
+        let vp = self.vault_path.lock().unwrap();
+        match vp.as_ref() {
+            Some(path) => build_file_tree(path),
+            None => Err("No vault open".to_string()),
+        }
     }
 }
 

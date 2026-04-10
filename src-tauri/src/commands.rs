@@ -52,3 +52,10 @@ pub async fn get_all_tags(
 ) -> Result<Vec<TagCount>, String> {
     Ok(state.get_all_tags())
 }
+
+#[tauri::command]
+pub async fn get_file_tree(
+    state: State<'_, VaultManager>,
+) -> Result<FileEntry, String> {
+    state.get_file_tree()
+}

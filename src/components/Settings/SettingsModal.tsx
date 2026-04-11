@@ -29,18 +29,20 @@ export default function SettingsModal({ onClose }: Props) {
         <div className="settings-sidebar">
           <div className="settings-title">Settings</div>
           <button
+            type="button"
             className={activeTab === 'appearance' ? 'active' : ''}
             onClick={() => setActiveTab('appearance')}
           >
             Appearance
           </button>
           <button
+            type="button"
             className={activeTab === 'plugins' ? 'active' : ''}
             onClick={() => setActiveTab('plugins')}
           >
             Plugins
           </button>
-          <button className="settings-close-btn" onClick={onClose} title="Close">✕</button>
+          <button type="button" className="settings-close-btn" onClick={onClose} title="Close">✕</button>
         </div>
         <div className="settings-content">
           {activeTab === 'appearance' && <AppearanceTab />}
@@ -64,6 +66,7 @@ function AppearanceTab() {
         <div className="theme-grid">
           {THEMES.map((t) => (
             <button
+              type="button"
               key={t.id}
               className={`theme-card ${theme === t.id ? 'active' : ''}`}
               onClick={() => setTheme(t.id)}
@@ -153,7 +156,7 @@ function PluginsTab() {
         Changes take effect on next launch.
       </p>
 
-      <button className="open-folder-btn" onClick={openPluginsFolder}>
+      <button type="button" className="open-folder-btn" onClick={openPluginsFolder}>
         Open Plugins Folder
       </button>
 

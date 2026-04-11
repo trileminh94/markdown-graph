@@ -1,7 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
 import { markdown } from '@codemirror/lang-markdown';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { keymap } from '@codemirror/view';
 import { defaultKeymap } from '@codemirror/commands';
 import { Compartment } from '@codemirror/state';
@@ -10,6 +9,7 @@ import { useTabStore } from '../../stores/tabStore';
 import { WIKI_LINK_CLICK } from './extensions/wikiLink';
 import { usePluginRegistry } from '../../plugins/PluginManagerContext';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { getTheme } from '../../themes';
 import BacklinkPanel from './BacklinkPanel';
 import Preview from './Preview';
 import './EditorPane.css';
@@ -20,13 +20,14 @@ type ViewMode = 'editor' | 'preview' | 'split';
 
 export default function EditorPane() {
   const { activeFilePath, activeFileContent, setContent, saveFile } = useVaultStore();
-  const { editorFontSize, editorFontFamily } = useSettingsStore();
+  const { theme, editorFontSize, editorFontFamily } = useSettingsStore();
   const registry = usePluginRegistry();
 
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pluginCompartment = useRef(new Compartment());
+  const colorCompartment = useRef(new Compartment());
   const fontCompartment = useRef(new Compartment());
   const [viewMode, setViewMode] = useState<ViewMode>('split');
 
@@ -54,8 +55,8 @@ export default function EditorPane() {
       extensions: [
         basicSetup,
         markdown(),
-        oneDark,
         pluginCompartment.current.of(registry.editorExtensions),
+        colorCompartment.current.of(buildEditorTheme(theme)),
         fontCompartment.current.of(buildFontTheme(editorFontSize, editorFontFamily)),
         keymap.of([
           ...defaultKeymap,
@@ -95,6 +96,14 @@ export default function EditorPane() {
       effects: pluginCompartment.current.reconfigure(registry.editorExtensions),
     });
   }, [registry.editorExtensions]);
+
+  // Reconfigure color theme without remounting the editor
+  useEffect(() => {
+    if (!viewRef.current) return;
+    viewRef.current.dispatch({
+      effects: colorCompartment.current.reconfigure(buildEditorTheme(theme)),
+    });
+  }, [theme]);
 
   // Reconfigure font settings without remounting the editor
   useEffect(() => {
@@ -179,6 +188,72 @@ function buildFontTheme(fontSize: number, fontFamily: string) {
     '&': { height: '100%', fontSize: `${fontSize}px` },
     '.cm-scroller': { overflow: 'auto', fontFamily },
   });
+}
+
+function buildEditorTheme(themeId: string) {
+  const theme = getTheme(themeId);
+  const dark = isDarkTheme(theme.bg);
+  return EditorView.theme(
+    {
+      '&': {
+        backgroundColor: theme.bg,
+        color: theme.text,
+      },
+      '.cm-content': {
+        caretColor: theme.accent,
+      },
+      '.cm-cursor, .cm-dropCursor': {
+        borderLeftColor: theme.accent,
+      },
+      '.cm-selectionBackground, .cm-content ::selection': {
+        backgroundColor: theme.accentDim,
+      },
+      '.cm-gutters': {
+        backgroundColor: theme.bgSurface,
+        color: theme.textMuted,
+        borderRight: `1px solid ${theme.border}`,
+      },
+      '.cm-activeLine': {
+        backgroundColor: theme.bgHover,
+      },
+      '.cm-activeLineGutter': {
+        backgroundColor: theme.bgHover,
+      },
+      '.cm-panels': {
+        backgroundColor: theme.bgSurface,
+        color: theme.text,
+      },
+      '.cm-searchMatch': {
+        backgroundColor: theme.accentDim,
+        outline: `1px solid ${theme.accent}`,
+      },
+      '.cm-searchMatch.cm-searchMatch-selected': {
+        backgroundColor: theme.accent,
+      },
+      '.cm-matchingBracket, .cm-nonmatchingBracket': {
+        borderBottom: `1px solid ${theme.accent}`,
+      },
+    },
+    { dark },
+  );
+}
+
+function isDarkTheme(hexColor: string) {
+  const hex = hexColor.replace('#', '');
+  const normalized =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => `${c}${c}`)
+          .join('')
+      : hex;
+  const value = Number.parseInt(normalized, 16);
+  if (Number.isNaN(value)) return true;
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance < 140;
 }
 
 function findFileByName(node: FileEntry, name: string): string | null {

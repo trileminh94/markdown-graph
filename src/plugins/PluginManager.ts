@@ -11,7 +11,6 @@ export class PluginManager {
   readonly registry: PluginRegistry = {
     editorExtensions: [],
     sidebarPanels: [],
-    commands: [],
     markdownProcessors: [],
   };
 

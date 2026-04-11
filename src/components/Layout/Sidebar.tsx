@@ -32,6 +32,16 @@ export default function Sidebar() {
     if (isCreating) inputRef.current?.focus();
   }, [isCreating]);
 
+  // Support triggering "New Note" from the command system (app.new-note)
+  useEffect(() => {
+    const handler = () => {
+      setActiveTab('files');
+      setIsCreating(true);
+    };
+    window.addEventListener('app:trigger-new-note', handler);
+    return () => window.removeEventListener('app:trigger-new-note', handler);
+  }, []);
+
   const handleCreate = async () => {
     const name = newName.trim();
     if (name) await createNote(name);

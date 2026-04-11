@@ -24,8 +24,19 @@ export interface SidebarPanel {
 export interface Command {
   id: string;
   name: string;
-  /** Optional keyboard shortcut description, e.g. "Ctrl+Shift+P" */
+  /** Optional grouping label shown in the command palette, e.g. "File", "View" */
+  category?: string;
+  /** Human-readable shortcut hint shown in the palette, e.g. "⌘S" or "Ctrl+S" */
   shortcut?: string;
+  /**
+   * Machine-readable keybinding that triggers this command globally.
+   * Format: modifier(s) joined with "+", then the key name.
+   * Use "mod" for Cmd (Mac) / Ctrl (Windows/Linux).
+   * Special key names: comma, period, slash, space, enter, escape, backspace,
+   * up, down, left, right.
+   * Examples: "mod+s", "mod+shift+p", "mod+comma"
+   */
+  keybinding?: string;
   callback: () => void | Promise<void>;
 }
 

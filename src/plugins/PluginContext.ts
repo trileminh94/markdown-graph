@@ -2,15 +2,14 @@ import type { Extension } from '@codemirror/state';
 import type {
   PluginContext,
   SidebarPanel,
-  Command,
   MarkdownProcessor,
 } from './types';
 import { ipc } from '../lib/ipc';
+import { useCommandStore } from '../stores/commandStore';
 
 export interface PluginRegistry {
   editorExtensions: Extension[];
   sidebarPanels: SidebarPanel[];
-  commands: Command[];
   markdownProcessors: MarkdownProcessor[];
 }
 
@@ -38,8 +37,7 @@ export function createPluginContext(
     },
 
     registerCommand(cmd) {
-      registry.commands.push(cmd);
-      onRegistryChange();
+      useCommandStore.getState().registerCommand(cmd);
     },
 
     registerMarkdownProcessor(proc) {

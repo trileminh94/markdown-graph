@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { usePluginRegistry } from '../../plugins/PluginManagerContext';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useCommandStore } from '../../stores/commandStore';
+import type { Command } from '../../plugins/types';
 import './CommandPalette.css';
 
 interface Props {
@@ -7,24 +8,37 @@ interface Props {
 }
 
 export default function CommandPalette({ onClose }: Props) {
-  const { commands } = usePluginRegistry();
+  const commands = useCommandStore((s) => s.commands);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectedRef = useRef<HTMLButtonElement>(null);
 
-  const filtered = commands.filter((cmd) =>
-    cmd.name.toLowerCase().includes(query.toLowerCase())
-  );
+  // Flat list of commands matching the current query, sorted by category then name
+  const filtered = useMemo<Command[]>(() => {
+    const q = query.toLowerCase();
+    return Object.values(commands)
+      .filter((cmd) => cmd.name.toLowerCase().includes(q) || cmd.category?.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const ca = a.category ?? '';
+        const cb = b.category ?? '';
+        if (ca !== cb) return ca.localeCompare(cb);
+        return a.name.localeCompare(b.name);
+      });
+  }, [commands, query]);
 
-  // Reset selection when query changes
   useEffect(() => {
     setSelectedIndex(0);
   }, [query]);
 
-  // Focus input on mount
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Keep selected item in view
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex]);
 
   const execute = useCallback(
     (index: number) => {
@@ -50,6 +64,20 @@ export default function CommandPalette({ onClose }: Props) {
     }
   };
 
+  // Build a grouped structure for rendering
+  const groups = useMemo(() => {
+    const map = new Map<string, Command[]>();
+    for (const cmd of filtered) {
+      const key = cmd.category ?? '';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(cmd);
+    }
+    return map;
+  }, [filtered]);
+
+  // Flat index → position within the filtered array (needed for selection state)
+  let flatIndex = 0;
+
   return (
     <div className="command-palette-backdrop" onClick={onClose}>
       <div
@@ -68,18 +96,30 @@ export default function CommandPalette({ onClose }: Props) {
           {filtered.length === 0 ? (
             <div className="command-palette-empty">No commands found</div>
           ) : (
-            filtered.map((cmd, i) => (
-              <button
-                key={cmd.id}
-                className={`command-palette-item ${i === selectedIndex ? 'selected' : ''}`}
-                onClick={() => execute(i)}
-                onMouseEnter={() => setSelectedIndex(i)}
-              >
-                <span className="command-name">{cmd.name}</span>
-                {cmd.shortcut && (
-                  <span className="command-shortcut">{cmd.shortcut}</span>
+            Array.from(groups.entries()).map(([category, cmds]) => (
+              <div key={category || '__uncategorized'} className="command-palette-group">
+                {category && (
+                  <div className="command-palette-category">{category}</div>
                 )}
-              </button>
+                {cmds.map((cmd) => {
+                  const index = flatIndex++;
+                  const isSelected = index === selectedIndex;
+                  return (
+                    <button
+                      key={cmd.id}
+                      ref={isSelected ? selectedRef : undefined}
+                      className={`command-palette-item ${isSelected ? 'selected' : ''}`}
+                      onClick={() => execute(index)}
+                      onMouseEnter={() => setSelectedIndex(index)}
+                    >
+                      <span className="command-name">{cmd.name}</span>
+                      {cmd.shortcut && (
+                        <span className="command-shortcut">{cmd.shortcut}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             ))
           )}
         </div>

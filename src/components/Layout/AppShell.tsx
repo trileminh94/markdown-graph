@@ -16,7 +16,7 @@ import './AppShell.css';
 
 export default function AppShell() {
   const { vaultPath, subscribeToFileChanges } = useVaultStore();
-  const { tabs, activeTabId, openNoteTab, openGraphTab, closeTab, setActiveTab } = useTabStore();
+  const { tabs, activeTabId, openGraphTab, closeTab, setActiveTab } = useTabStore();
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? null;
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -190,7 +190,7 @@ function EmptyArea({ onOpenFile }: { onOpenFile: () => void }) {
 // Welcome screen (no vault open)
 // ---------------------------------------------------------------------------
 
-function Welcome({ onSettings, onOpen }: { onSettings: () => void; onOpen: () => void }) {
+function Welcome({ onSettings }: { onSettings: () => void; onOpen?: () => void }) {
   const { openVaultDialog } = useVaultStore();
   return (
     <div className="welcome">

@@ -183,6 +183,54 @@ impl VaultManager {
             .collect()
     }
 
+    pub fn rename_file(&self, old_path: PathBuf, new_path: PathBuf) -> Result<(), String> {
+        if let Some(parent) = new_path.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::rename(&old_path, &new_path).map_err(|e| e.to_string())?;
+
+        // Eagerly update the index so the UI is consistent before the watcher fires
+        {
+            let mut idx = self.index.lock().unwrap();
+            idx.remove(&old_path);
+            if new_path.extension().and_then(|e| e.to_str()) == Some("md") {
+                if let Ok(content) = fs::read_to_string(&new_path) {
+                    let node = index_file(&new_path, &content);
+                    idx.insert(node);
+                }
+            }
+            idx.recompute();
+        }
+
+        Ok(())
+    }
+
+    pub fn delete_file(&self, path: PathBuf) -> Result<(), String> {
+        let is_dir = path.is_dir();
+
+        if is_dir {
+            fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
+            let mut idx = self.index.lock().unwrap();
+            let to_remove: Vec<PathBuf> = idx
+                .nodes
+                .keys()
+                .filter(|p| p.starts_with(&path))
+                .cloned()
+                .collect();
+            for p in to_remove {
+                idx.nodes.remove(&p);
+            }
+            idx.recompute();
+        } else {
+            fs::remove_file(&path).map_err(|e| e.to_string())?;
+            let mut idx = self.index.lock().unwrap();
+            idx.remove(&path);
+            idx.recompute();
+        }
+
+        Ok(())
+    }
+
     /// Rebuild and return the file tree for the current vault (no re-indexing).
     pub fn get_file_tree(&self) -> Result<FileEntry, String> {
         let vp = self.vault_path.lock().unwrap();

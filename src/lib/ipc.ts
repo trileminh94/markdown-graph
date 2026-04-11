@@ -60,6 +60,21 @@ export const ipc = {
 
   getAppDataDir: (): Promise<string> =>
     invoke('get_app_data_dir'),
+
+  createFolder: (path: string): Promise<void> =>
+    invoke('create_folder', { path }),
+
+  renameFile: (oldPath: string, newPath: string): Promise<void> =>
+    invoke('rename_file', { oldPath, newPath }),
+
+  deleteFile: (path: string): Promise<void> =>
+    invoke('delete_file', { path }),
+
+  revealInFinder: (path: string): Promise<void> =>
+    invoke('reveal_in_finder', { path }),
+
+  openInDefaultApp: (path: string): Promise<void> =>
+    invoke('open_in_default_app', { path }),
 };
 
 export const events = {

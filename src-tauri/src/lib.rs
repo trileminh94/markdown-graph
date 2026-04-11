@@ -20,6 +20,11 @@ pub fn run() {
             get_all_tags,
             get_file_tree,
             get_app_data_dir,
+            create_folder,
+            rename_file,
+            delete_file,
+            reveal_in_finder,
+            open_in_default_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

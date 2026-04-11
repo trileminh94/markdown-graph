@@ -201,6 +201,30 @@
   color: var(--accent);
 }
 
+/* Inline rename inputs */
+.tree-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 12px;
+}
+
+.tree-rename-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  padding: 2px 6px;
+  min-width: 0;
+}
+
+.tree-file-rename-wrap {
+  padding: 2px 12px;
+}
+
 /* Tag list */
 .tag-list {
   padding: 4px 0;

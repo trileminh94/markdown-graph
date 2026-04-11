@@ -220,7 +220,11 @@ function navigateToWikiLink(target: string) {
 function buildFontTheme(fontSize: number, fontFamily: string) {
   return EditorView.theme({
     '&': { height: '100%', fontSize: `${fontSize}px` },
-    '.cm-scroller': { overflow: 'auto', fontFamily },
+    '.cm-scroller': { overflow: 'auto', fontFamily, scrollbarWidth: 'thin' },
+    '.cm-scroller::-webkit-scrollbar': { width: '4px', height: '4px' },
+    '.cm-scroller::-webkit-scrollbar-track': { background: 'transparent' },
+    '.cm-scroller::-webkit-scrollbar-thumb': { background: 'var(--border)', borderRadius: '2px' },
+    '.cm-scroller::-webkit-scrollbar-thumb:hover': { background: 'var(--text-muted)' },
   });
 }
 

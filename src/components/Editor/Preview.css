@@ -7,6 +7,25 @@
   color: var(--text);
   line-height: 1.7;
   font-size: 15px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.preview::-webkit-scrollbar {
+  width: 4px;
+}
+
+.preview::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.preview::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.preview::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
 }
 
 .preview h1, .preview h2, .preview h3,

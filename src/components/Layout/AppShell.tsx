@@ -79,25 +79,31 @@ export default function AppShell() {
   return (
     <PluginManagerProvider>
       <div className="app-shell">
-        <ActivityBar
-          onSearch={() => setQuickOpenOpen(true)}
-          onGraph={() => openGraphTab()}
-          onCommandPalette={() => setCommandPaletteOpen(true)}
-          onSettings={() => setSettingsOpen(true)}
-        />
-        <div className="sidebar">
-          <Sidebar />
+        <div className="title-bar-row">
+          <div className="traffic-lights-spacer" data-tauri-drag-region />
+          {vaultPath && (
+            <TabBar
+              tabs={tabs}
+              activeTabId={activeTabId}
+              onActivate={setActiveTab}
+              onClose={closeTab}
+              onNew={() => setQuickOpenOpen(true)}
+            />
+          )}
+          <div className="title-bar-drag" data-tauri-drag-region />
         </div>
-        <div className="main-area">
-          {vaultPath ? (
-            <>
-              <TabBar
-                tabs={tabs}
-                activeTabId={activeTabId}
-                onActivate={setActiveTab}
-                onClose={closeTab}
-                onNew={() => setQuickOpenOpen(true)}
-              />
+        <div className="shell-body">
+          <ActivityBar
+            onSearch={() => setQuickOpenOpen(true)}
+            onGraph={() => openGraphTab()}
+            onCommandPalette={() => setCommandPaletteOpen(true)}
+            onSettings={() => setSettingsOpen(true)}
+          />
+          <div className="sidebar">
+            <Sidebar />
+          </div>
+          <div className="main-area">
+            {vaultPath ? (
               <div className="view-content">
                 {activeTab?.type === 'graph' ? (
                   <GraphView />
@@ -107,13 +113,13 @@ export default function AppShell() {
                   <EmptyArea onOpenFile={() => setQuickOpenOpen(true)} />
                 )}
               </div>
-            </>
-          ) : (
-            <Welcome
-              onSettings={() => setSettingsOpen(true)}
-              onOpen={() => setQuickOpenOpen(true)}
-            />
-          )}
+            ) : (
+              <Welcome
+                onSettings={() => setSettingsOpen(true)}
+                onOpen={() => setQuickOpenOpen(true)}
+              />
+            )}
+          </div>
         </div>
       </div>
 

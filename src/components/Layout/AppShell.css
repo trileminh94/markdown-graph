@@ -2,6 +2,7 @@
   --activity-bar-width: 48px;
   --sidebar-width: 240px;
   --tab-height: 36px;
+  --traffic-lights-width: 78px;
 
   /* Fallback color tokens (default: Catppuccin Mocha).
      ThemeProvider overrides these synchronously via useLayoutEffect. */
@@ -37,8 +38,39 @@ body {
 
 .app-shell {
   display: flex;
+  flex-direction: column;
   height: 100vh;
   width: 100vw;
+}
+
+/* ─── Title bar row ──────────────────────────────────────────────────────── */
+
+.title-bar-row {
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  height: var(--tab-height);
+  flex-shrink: 0;
+}
+
+.traffic-lights-spacer {
+  width: var(--traffic-lights-width);
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+}
+
+.title-bar-drag {
+  flex: 1;
+  min-width: 60px;
+}
+
+/* ─── Body row (below title bar) ─────────────────────────────────────────── */
+
+.shell-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
 }
 
 .sidebar {
@@ -66,11 +98,8 @@ body {
   display: flex;
   align-items: stretch;
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  height: var(--tab-height);
   overflow-x: auto;
   overflow-y: hidden;
-  flex-shrink: 0;
   scrollbar-width: none;
 }
 
@@ -156,7 +185,6 @@ body {
 .tab-new {
   flex-shrink: 0;
   width: var(--tab-height);
-  height: var(--tab-height);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -304,6 +304,13 @@ function OutlinePanel({ filePath, content }: OutlinePanelProps) {
               className="outline-item"
               style={{ paddingLeft: `${10 + (heading.level - 1) * 12}px` }}
               title={heading.text}
+              onClick={() => {
+                window.dispatchEvent(
+                  new CustomEvent('outline:navigate', {
+                    detail: { line: heading.line, text: heading.text },
+                  }),
+                );
+              }}
             >
               {heading.text}
             </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, CSSProperties } from 'react';
+import { forwardRef, useEffect, useRef, useState, CSSProperties } from 'react';
 import { renderMarkdown } from '../../lib/markdownParser';
 import './Preview.css';
 
@@ -8,9 +8,12 @@ interface PreviewProps {
   style?: CSSProperties;
 }
 
-export default function Preview({ content, onWikiLinkClick, style }: PreviewProps) {
+const Preview = forwardRef<HTMLDivElement, PreviewProps>(function Preview(
+  { content, onWikiLinkClick, style },
+  ref,
+) {
   const [html, setHtml] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
+  const internalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -22,7 +25,7 @@ export default function Preview({ content, onWikiLinkClick, style }: PreviewProp
 
   // Intercept wiki-link clicks inside the HTML preview
   useEffect(() => {
-    const container = containerRef.current;
+    const container = internalRef.current;
     if (!container) return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -39,10 +42,16 @@ export default function Preview({ content, onWikiLinkClick, style }: PreviewProp
 
   return (
     <div
-      ref={containerRef}
+      ref={(el) => {
+        internalRef.current = el;
+        if (typeof ref === 'function') ref(el);
+        else if (ref) ref.current = el;
+      }}
       className="preview"
       style={style}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-}
+});
+
+export default Preview;

@@ -29,6 +29,7 @@ export default function EditorPane() {
   const pluginCompartment = useRef(new Compartment());
   const colorCompartment = useRef(new Compartment());
   const fontCompartment = useRef(new Compartment());
+  const previewRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('split');
 
   // Auto-save after 1 second of inactivity
@@ -125,6 +126,38 @@ export default function EditorPane() {
     return () => container.removeEventListener(WIKI_LINK_CLICK, handler);
   }, []);
 
+  // Handle outline panel navigation
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const { line, text } = (e as CustomEvent<{ line: number; text: string }>).detail;
+
+      // Scroll CodeMirror editor to the heading line
+      const view = viewRef.current;
+      if (view && viewMode !== 'preview') {
+        const lineInfo = view.state.doc.line(line);
+        view.dispatch({
+          effects: EditorView.scrollIntoView(lineInfo.from, { y: 'start', yMargin: 20 }),
+          selection: { anchor: lineInfo.from },
+        });
+        if (viewMode === 'editor') view.focus();
+      }
+
+      // Scroll preview to the matching heading element
+      const preview = previewRef.current;
+      if (preview && viewMode !== 'editor') {
+        const headings = preview.querySelectorAll('h1,h2,h3,h4,h5,h6');
+        for (const heading of headings) {
+          if (heading.textContent?.trim() === text.trim()) {
+            heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('outline:navigate', handler);
+    return () => window.removeEventListener('outline:navigate', handler);
+  }, [viewMode]);
+
   if (!activeFilePath) {
     return (
       <div className="editor-empty">
@@ -161,6 +194,7 @@ export default function EditorPane() {
           />
           {(viewMode === 'preview' || viewMode === 'split') && (
             <Preview
+              ref={previewRef}
               content={activeFileContent}
               onWikiLinkClick={(target) => navigateToWikiLink(target)}
               style={{ flex: viewMode === 'split' ? '1' : undefined }}

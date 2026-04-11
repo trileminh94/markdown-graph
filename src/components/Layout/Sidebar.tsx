@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, KeyboardEvent } from 'react';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { useVaultStore } from '../../stores/vaultStore';
+import { useTabStore } from '../../stores/tabStore';
 import { usePluginRegistry } from '../../plugins/PluginManagerContext';
 import { ipc } from '../../lib/ipc';
 import type { FileEntry } from '../../lib/ipc';
@@ -13,12 +14,18 @@ interface ContextMenuState {
   node: FileEntry;
 }
 
+function noteTitle(path: string) {
+  const name = path.split('/').pop() ?? path;
+  return name.replace(/\.md$/, '');
+}
+
 export default function Sidebar() {
   const {
     fileTree, vaultPath, activeFilePath,
-    setActiveFile, openVaultDialog, tags, createNote,
+    openVaultDialog, tags, createNote,
     createNoteIn, createFolderIn, renameFile, deleteFile, duplicateFile,
   } = useVaultStore();
+  const { openNoteTab, closeTabForPath, renameTabPath } = useTabStore();
   const { sidebarPanels } = usePluginRegistry();
   const [activeTab, setActiveTab] = useState<'files' | 'tags' | string>('files');
   const [isCreating, setIsCreating] = useState(false);
@@ -44,7 +51,11 @@ export default function Sidebar() {
 
   const handleCreate = async () => {
     const name = newName.trim();
-    if (name) await createNote(name);
+    if (name) {
+      await createNote(name);
+      const { activeFilePath: newPath } = useVaultStore.getState();
+      if (newPath) openNoteTab(newPath, noteTitle(newPath));
+    }
     setIsCreating(false);
     setNewName('');
   };
@@ -157,6 +168,7 @@ export default function Sidebar() {
     const label = node.name + (node.is_dir ? ' and all its contents' : '');
     if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
     await deleteFile(node.path);
+    closeTabForPath(node.path);
   };
 
   return (
@@ -224,19 +236,34 @@ export default function Sidebar() {
             <FileTree
               node={fileTree}
               activeFilePath={activeFilePath}
-              onSelect={setActiveFile}
+              onSelect={(path) => openNoteTab(path, noteTitle(path))}
               onContextMenu={handleContextMenu}
               renamingPath={renamingPath}
               onRename={async (path, newName, isDir) => {
                 setRenamingPath(null);
-                if (newName) await renameFile(path, newName, isDir);
+                if (!newName) return;
+                await renameFile(path, newName, isDir);
+                if (!isDir) {
+                  // Compute new path the same way vaultStore does
+                  const dir = path.substring(0, path.lastIndexOf('/'));
+                  const oldName = path.substring(path.lastIndexOf('/') + 1);
+                  const ext = oldName.includes('.') ? oldName.substring(oldName.lastIndexOf('.')) : '';
+                  const newBase = newName.endsWith(ext) ? newName : `${newName}${ext}`;
+                  const newPath = `${dir}/${newBase}`;
+                  renameTabPath(path, newPath, newName.replace(/\.md$/, ''));
+                }
               }}
               creatingIn={creatingIn}
               onCreationDone={async (dir, name, type) => {
                 setCreatingIn(null);
                 if (!name) return;
-                if (type === 'note') await createNoteIn(dir, name);
-                else await createFolderIn(dir, name);
+                if (type === 'note') {
+                  await createNoteIn(dir, name);
+                  const { activeFilePath: newPath } = useVaultStore.getState();
+                  if (newPath) openNoteTab(newPath, noteTitle(newPath));
+                } else {
+                  await createFolderIn(dir, name);
+                }
               }}
               isRoot
             />

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useCommandStore } from '../stores/commandStore';
 import { useVaultStore } from '../stores/vaultStore';
+import { useTabStore } from '../stores/tabStore';
 import type { Command } from '../plugins/types';
 
 interface Options {
   setSettingsOpen: (open: boolean) => void;
-  setActiveView: (view: 'editor' | 'graph') => void;
+  setQuickOpenOpen: (open: boolean) => void;
 }
 
 /**
@@ -13,7 +14,7 @@ interface Options {
  * Commands with a `keybinding` are automatically handled by AppShell's
  * global key handler. Commands are unregistered on unmount.
  */
-export function useDefaultCommands({ setSettingsOpen, setActiveView }: Options) {
+export function useDefaultCommands({ setSettingsOpen, setQuickOpenOpen }: Options) {
   const registerCommand = useCommandStore((s) => s.registerCommand);
   const unregisterCommand = useCommandStore((s) => s.unregisterCommand);
 
@@ -47,6 +48,14 @@ export function useDefaultCommands({ setSettingsOpen, setActiveView }: Options) 
         },
       },
       {
+        id: 'app.quick-open',
+        name: 'Quick Open',
+        category: 'File',
+        keybinding: 'mod+o',
+        shortcut: '⌘O',
+        callback: () => setQuickOpenOpen(true),
+      },
+      {
         id: 'app.open-settings',
         name: 'Open Settings',
         category: 'App',
@@ -55,16 +64,10 @@ export function useDefaultCommands({ setSettingsOpen, setActiveView }: Options) 
         callback: () => setSettingsOpen(true),
       },
       {
-        id: 'app.switch-to-editor',
-        name: 'Switch to Editor View',
+        id: 'app.open-graph',
+        name: 'Open Graph',
         category: 'View',
-        callback: () => setActiveView('editor'),
-      },
-      {
-        id: 'app.switch-to-graph',
-        name: 'Switch to Graph View',
-        category: 'View',
-        callback: () => setActiveView('graph'),
+        callback: () => useTabStore.getState().openGraphTab(),
       },
     ];
 
@@ -77,7 +80,7 @@ export function useDefaultCommands({ setSettingsOpen, setActiveView }: Options) 
         unregisterCommand(cmd.id);
       }
     };
-  // setSettingsOpen and setActiveView are stable useState setters — won't retrigger
+  // setSettingsOpen and setQuickOpenOpen are stable useState setters
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registerCommand, unregisterCommand]);
 }

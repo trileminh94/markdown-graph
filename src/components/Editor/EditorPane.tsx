@@ -6,6 +6,7 @@ import { keymap } from '@codemirror/view';
 import { defaultKeymap } from '@codemirror/commands';
 import { Compartment } from '@codemirror/state';
 import { useVaultStore } from '../../stores/vaultStore';
+import { useTabStore } from '../../stores/tabStore';
 import { WIKI_LINK_CLICK } from './extensions/wikiLink';
 import { usePluginRegistry } from '../../plugins/PluginManagerContext';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -19,7 +20,6 @@ type ViewMode = 'editor' | 'preview' | 'split';
 
 export default function EditorPane() {
   const { activeFilePath, activeFileContent, setContent, saveFile } = useVaultStore();
-  const { setActiveFile } = useVaultStore();
   const { editorFontSize, editorFontFamily } = useSettingsStore();
   const registry = usePluginRegistry();
 
@@ -110,11 +110,11 @@ export default function EditorPane() {
     if (!container) return;
     const handler = (e: Event) => {
       const custom = e as CustomEvent<{ target: string }>;
-      navigateToWikiLink(custom.detail.target, setActiveFile);
+      navigateToWikiLink(custom.detail.target);
     };
     container.addEventListener(WIKI_LINK_CLICK, handler);
     return () => container.removeEventListener(WIKI_LINK_CLICK, handler);
-  }, [setActiveFile]);
+  }, []);
 
   if (!activeFilePath) {
     return (
@@ -153,7 +153,7 @@ export default function EditorPane() {
           {(viewMode === 'preview' || viewMode === 'split') && (
             <Preview
               content={activeFileContent}
-              onWikiLinkClick={(target) => navigateToWikiLink(target, setActiveFile)}
+              onWikiLinkClick={(target) => navigateToWikiLink(target)}
               style={{ flex: viewMode === 'split' ? '1' : undefined }}
             />
           )}
@@ -164,14 +164,14 @@ export default function EditorPane() {
   );
 }
 
-function navigateToWikiLink(
-  target: string,
-  setActiveFile: (path: string) => Promise<void>
-) {
+function navigateToWikiLink(target: string) {
   const { fileTree } = useVaultStore.getState();
   if (!fileTree) return;
-  const found = findFileByName(fileTree, target);
-  if (found) setActiveFile(found);
+  const path = findFileByName(fileTree, target);
+  if (path) {
+    const title = path.split('/').pop()?.replace(/\.md$/, '') ?? target;
+    useTabStore.getState().openNoteTab(path, title);
+  }
 }
 
 function buildFontTheme(fontSize: number, fontFamily: string) {

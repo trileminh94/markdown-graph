@@ -1,22 +1,27 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useVaultStore } from '../../stores/vaultStore';
 import { useCommandStore } from '../../stores/commandStore';
+import { useTabStore } from '../../stores/tabStore';
 import { useDefaultCommands } from '../../hooks/useDefaultCommands';
 import { PluginManagerProvider } from '../../plugins/PluginManagerContext';
+import ActivityBar from '../ActivityBar/ActivityBar';
 import Sidebar from './Sidebar';
 import EditorPane from '../Editor/EditorPane';
 import GraphView from '../Graph/GraphView';
 import CommandPalette from '../CommandPalette/CommandPalette';
 import SettingsModal from '../Settings/SettingsModal';
+import QuickOpen from '../QuickOpen/QuickOpen';
+import type { Tab } from '../../stores/tabStore';
 import './AppShell.css';
-
-type View = 'editor' | 'graph';
 
 export default function AppShell() {
   const { vaultPath, subscribeToFileChanges } = useVaultStore();
-  const [activeView, setActiveView] = useState<View>('editor');
+  const { tabs, activeTabId, openNoteTab, openGraphTab, closeTab, setActiveTab } = useTabStore();
+  const activeTab = tabs.find((t) => t.id === activeTabId) ?? null;
+
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quickOpenOpen, setQuickOpenOpen] = useState(false);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -24,20 +29,38 @@ export default function AppShell() {
     return () => cleanup?.();
   }, [subscribeToFileChanges]);
 
-  useDefaultCommands({ setSettingsOpen, setActiveView });
+  // When the active tab switches to a note, save the previous file (if dirty)
+  // then load the new file into vaultStore.
+  const prevTabIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (prevTabIdRef.current === activeTabId) return;
+    prevTabIdRef.current = activeTabId;
+
+    const vs = useVaultStore.getState();
+
+    // Save unsaved changes before switching away
+    if (vs.isDirty && vs.activeFilePath) {
+      vs.saveFile(vs.activeFilePath, vs.activeFileContent);
+    }
+
+    if (activeTab?.type === 'note' && activeTab.filePath) {
+      if (vs.activeFilePath !== activeTab.filePath) {
+        vs.setActiveFile(activeTab.filePath);
+      }
+    }
+  }, [activeTabId, activeTab]);
+
+  useDefaultCommands({ setSettingsOpen, setQuickOpenOpen });
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     const mod = e.metaKey || e.ctrlKey;
 
-    // Command palette toggle is handled directly — it can't live in the command
-    // store because the palette itself is what you'd use to run commands.
     if (mod && e.key === 'p' && !e.shiftKey) {
       e.preventDefault();
       setCommandPaletteOpen((open) => !open);
       return;
     }
 
-    // Dispatch all other registered keybindings through the command store.
     const commands = Object.values(useCommandStore.getState().commands);
     for (const cmd of commands) {
       if (cmd.keybinding && matchesKeybinding(e, cmd.keybinding)) {
@@ -56,40 +79,40 @@ export default function AppShell() {
   return (
     <PluginManagerProvider>
       <div className="app-shell">
+        <ActivityBar
+          onSearch={() => setQuickOpenOpen(true)}
+          onGraph={() => openGraphTab()}
+          onCommandPalette={() => setCommandPaletteOpen(true)}
+          onSettings={() => setSettingsOpen(true)}
+        />
         <div className="sidebar">
           <Sidebar />
         </div>
         <div className="main-area">
           {vaultPath ? (
             <>
-              <div className="view-tabs">
-                <button
-                  className={activeView === 'editor' ? 'active' : ''}
-                  onClick={() => setActiveView('editor')}
-                >
-                  Editor
-                </button>
-                <button
-                  className={activeView === 'graph' ? 'active' : ''}
-                  onClick={() => setActiveView('graph')}
-                >
-                  Graph
-                </button>
-                <div className="view-tabs-spacer" />
-                <button
-                  className="settings-btn"
-                  onClick={() => setSettingsOpen(true)}
-                  title="Settings (⌘,)"
-                >
-                  ⚙
-                </button>
-              </div>
+              <TabBar
+                tabs={tabs}
+                activeTabId={activeTabId}
+                onActivate={setActiveTab}
+                onClose={closeTab}
+                onNew={() => setQuickOpenOpen(true)}
+              />
               <div className="view-content">
-                {activeView === 'editor' ? <EditorPane /> : <GraphView />}
+                {activeTab?.type === 'graph' ? (
+                  <GraphView />
+                ) : activeTab?.type === 'note' ? (
+                  <EditorPane />
+                ) : (
+                  <EmptyArea onOpenFile={() => setQuickOpenOpen(true)} />
+                )}
               </div>
             </>
           ) : (
-            <Welcome onSettings={() => setSettingsOpen(true)} />
+            <Welcome
+              onSettings={() => setSettingsOpen(true)}
+              onOpen={() => setQuickOpenOpen(true)}
+            />
           )}
         </div>
       </div>
@@ -100,11 +123,74 @@ export default function AppShell() {
       {settingsOpen && (
         <SettingsModal onClose={() => setSettingsOpen(false)} />
       )}
+      {quickOpenOpen && (
+        <QuickOpen onClose={() => setQuickOpenOpen(false)} />
+      )}
     </PluginManagerProvider>
   );
 }
 
-function Welcome({ onSettings }: { onSettings: () => void }) {
+// ---------------------------------------------------------------------------
+// Tab bar
+// ---------------------------------------------------------------------------
+
+interface TabBarProps {
+  tabs: Tab[];
+  activeTabId: string | null;
+  onActivate: (id: string) => void;
+  onClose: (id: string) => void;
+  onNew: () => void;
+}
+
+function TabBar({ tabs, activeTabId, onActivate, onClose, onNew }: TabBarProps) {
+  return (
+    <div className="tab-bar">
+      {tabs.map((tab) => (
+        <div
+          key={tab.id}
+          className={`tab-item ${tab.id === activeTabId ? 'active' : ''}`}
+          onClick={() => onActivate(tab.id)}
+          title={tab.type === 'note' ? tab.filePath : 'Graph view'}
+        >
+          <span className="tab-icon">{tab.type === 'graph' ? '◎' : '·'}</span>
+          <span className="tab-title">{tab.title}</span>
+          <button
+            className="tab-close"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose(tab.id);
+            }}
+            title="Close tab"
+          >
+            ×
+          </button>
+        </div>
+      ))}
+      <button className="tab-new" onClick={onNew} title="Open file (⌘O)">
+        +
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Empty state (no tabs open)
+// ---------------------------------------------------------------------------
+
+function EmptyArea({ onOpenFile }: { onOpenFile: () => void }) {
+  return (
+    <div className="empty-area">
+      <p>No file open</p>
+      <button onClick={onOpenFile}>Open file</button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Welcome screen (no vault open)
+// ---------------------------------------------------------------------------
+
+function Welcome({ onSettings, onOpen }: { onSettings: () => void; onOpen: () => void }) {
   const { openVaultDialog } = useVaultStore();
   return (
     <div className="welcome">
@@ -116,14 +202,16 @@ function Welcome({ onSettings }: { onSettings: () => void }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Keybinding matcher
+// ---------------------------------------------------------------------------
+
 /**
  * Returns true when a KeyboardEvent matches a keybinding string.
- *
- * Format: modifiers joined with "+", followed by a key name (case-insensitive).
- * Supported modifiers: mod (Cmd/Ctrl), shift, alt.
- * Special key names: comma, period, slash, space, enter, escape, backspace,
- *   tab, up, down, left, right. All other values are matched against e.key.
- *
+ * Format: modifiers joined with "+", followed by a key name.
+ * Modifiers: mod (Cmd/Ctrl), shift, alt.
+ * Special key names: comma, period, slash, space, enter, escape,
+ *   backspace, tab, up, down, left, right.
  * Examples: "mod+s", "mod+shift+p", "mod+comma"
  */
 function matchesKeybinding(e: KeyboardEvent, keybinding: string): boolean {

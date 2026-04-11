@@ -1,7 +1,8 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { useVaultStore } from '../../stores/vaultStore';
 import { useCommandStore } from '../../stores/commandStore';
 import { useTabStore } from '../../stores/tabStore';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useDefaultCommands } from '../../hooks/useDefaultCommands';
 import { PluginManagerProvider } from '../../plugins/PluginManagerContext';
 import ActivityBar from '../ActivityBar/ActivityBar';
@@ -84,11 +85,28 @@ export default function AppShell() {
     }
   }, [activeTab?.type]);
 
+  const handleTitleBarMouseDown = useCallback((e: ReactMouseEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('button') ||
+      target.closest('input') ||
+      target.closest('textarea') ||
+      target.closest('select') ||
+      target.closest('a') ||
+      target.closest('.tab-item')
+    ) {
+      return;
+    }
+    e.preventDefault();
+    getCurrentWindow().startDragging().catch(() => undefined);
+  }, []);
+
   return (
     <PluginManagerProvider>
       <div className="app-shell">
-        <div className="title-bar-row">
-          <div className="traffic-lights-spacer" data-tauri-drag-region />
+        <div className="title-bar-row" onMouseDown={handleTitleBarMouseDown}>
+          <div className="traffic-lights-spacer" data-tauri-drag-region onMouseDown={handleTitleBarMouseDown} />
           {vaultPath && (
             <button
               className={`title-bar-icon-btn ${isSidebarCollapsed ? 'active' : ''}`}
@@ -107,7 +125,7 @@ export default function AppShell() {
               onNew={() => setQuickOpenOpen(true)}
             />
           )}
-          <div className="title-bar-drag" data-tauri-drag-region />
+          <div className="title-bar-drag" data-tauri-drag-region onMouseDown={handleTitleBarMouseDown} />
           {vaultPath && activeTab?.type === 'note' && (
             <button
               className={`title-bar-icon-btn ${isOutlineOpen ? 'active' : ''}`}

@@ -24,6 +24,7 @@ interface TabStoreState {
   closeTabForPath: (filePath: string) => void;
   /** Update the path + title of a note tab (used after file rename) */
   renameTabPath: (oldPath: string, newPath: string, newTitle: string) => void;
+  resetTabs: () => void;
 }
 
 export const useTabStore = create<TabStoreState>((set, get) => ({
@@ -87,5 +88,9 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
           : t
       ),
     }));
+  },
+
+  resetTabs: () => {
+    set({ tabs: [], activeTabId: null });
   },
 }));

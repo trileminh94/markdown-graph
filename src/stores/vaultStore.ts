@@ -1,9 +1,38 @@
 import { create } from 'zustand';
 import { open } from '@tauri-apps/plugin-dialog';
 import { ipc, events, type FileEntry, type GraphData, type TagCount } from '../lib/ipc';
+import { useTabStore } from './tabStore';
+
+const SAVED_VAULTS_STORAGE_KEY = 'saved_vault_paths';
+const MAX_SAVED_VAULTS = 12;
+
+function readSavedVaults(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_VAULTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+function writeSavedVaults(paths: string[]) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(SAVED_VAULTS_STORAGE_KEY, JSON.stringify(paths));
+}
+
+function rememberVault(path: string, current: string[]) {
+  const next = [path, ...current.filter((existing) => existing !== path)].slice(0, MAX_SAVED_VAULTS);
+  writeSavedVaults(next);
+  return next;
+}
 
 interface VaultState {
   vaultPath: string | null;
+  savedVaults: string[];
   fileTree: FileEntry | null;
   graphData: GraphData | null;
   tags: TagCount[];
@@ -13,6 +42,8 @@ interface VaultState {
 
   openVaultDialog: () => Promise<void>;
   openVault: (path: string) => Promise<void>;
+  openSavedVault: (path: string) => Promise<void>;
+  removeSavedVault: (path: string) => void;
   setActiveFile: (path: string) => Promise<void>;
   saveFile: (path: string, content: string) => Promise<void>;
   setContent: (content: string) => void;
@@ -28,6 +59,7 @@ interface VaultState {
 
 export const useVaultStore = create<VaultState>((set, get) => ({
   vaultPath: null,
+  savedVaults: readSavedVaults(),
   fileTree: null,
   graphData: null,
   tags: [],
@@ -43,12 +75,38 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   },
 
   openVault: async (path: string) => {
+    const currentState = get();
+    if (currentState.isDirty && currentState.activeFilePath) {
+      await currentState.saveFile(currentState.activeFilePath, currentState.activeFileContent);
+    }
+
     const fileTree = await ipc.openVault(path);
     const [graphData, tags] = await Promise.all([
       ipc.getGraphData(),
       ipc.getAllTags(),
     ]);
-    set({ vaultPath: path, fileTree, graphData, tags, activeFilePath: null, activeFileContent: '' });
+    const savedVaults = rememberVault(path, get().savedVaults);
+    useTabStore.getState().resetTabs();
+    set({
+      vaultPath: path,
+      savedVaults,
+      fileTree,
+      graphData,
+      tags,
+      activeFilePath: null,
+      activeFileContent: '',
+      isDirty: false,
+    });
+  },
+
+  openSavedVault: async (path: string) => {
+    await get().openVault(path);
+  },
+
+  removeSavedVault: (path: string) => {
+    const next = get().savedVaults.filter((saved) => saved !== path);
+    writeSavedVaults(next);
+    set({ savedVaults: next });
   },
 
   setActiveFile: async (path: string) => {

@@ -144,7 +144,6 @@ export default function AppShell() {
             ) : (
               <Welcome
                 onSettings={() => setSettingsOpen(true)}
-                onOpen={() => setQuickOpenOpen(true)}
               />
             )}
           </div>
@@ -229,13 +228,36 @@ function EmptyArea({ onOpenFile }: { onOpenFile: () => void }) {
 // Welcome screen (no vault open)
 // ---------------------------------------------------------------------------
 
-function Welcome({ onSettings }: { onSettings: () => void; onOpen?: () => void }) {
-  const { openVaultDialog } = useVaultStore();
+function Welcome({ onSettings }: { onSettings: () => void }) {
+  const { openVaultDialog, savedVaults, openSavedVault, removeSavedVault } = useVaultStore();
   return (
     <div className="welcome">
       <h1>Markdown Graph</h1>
       <p>Open a folder of markdown files to get started.</p>
-      <button onClick={openVaultDialog}>Open Vault</button>
+      <button onClick={openVaultDialog}>Open New Vault</button>
+      {savedVaults.length > 0 && (
+        <div className="welcome-saved-vaults">
+          <div className="welcome-saved-title">Saved vaults</div>
+          {savedVaults.map((path) => (
+            <div key={path} className="welcome-saved-item">
+              <button
+                className="welcome-saved-open"
+                onClick={() => openSavedVault(path)}
+                title={path}
+              >
+                {path.split('/').pop() || path}
+              </button>
+              <button
+                className="welcome-saved-remove"
+                onClick={() => removeSavedVault(path)}
+                title="Remove from saved list"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <button className="welcome-settings" onClick={onSettings}>Settings</button>
     </div>
   );

@@ -353,6 +353,61 @@ body {
   opacity: 0.85;
 }
 
+.welcome-saved-vaults {
+  width: min(540px, 75%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-surface);
+}
+
+.welcome-saved-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.welcome-saved-item {
+  display: flex;
+  gap: 6px;
+}
+
+.welcome-saved-open {
+  flex: 1;
+  text-align: left;
+  background: none !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-muted) !important;
+  padding: 7px 10px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.welcome-saved-open:hover {
+  border-color: var(--accent) !important;
+  color: var(--text) !important;
+  opacity: 1 !important;
+}
+
+.welcome-saved-remove {
+  width: 32px;
+  padding: 0 !important;
+  background: none !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-muted) !important;
+  font-weight: 400 !important;
+}
+
+.welcome-saved-remove:hover {
+  border-color: var(--red) !important;
+  color: var(--red) !important;
+  opacity: 1 !important;
+}
+
 .welcome-settings {
   background: none !important;
   border: 1px solid var(--border) !important;

@@ -21,8 +21,8 @@ function noteTitle(path: string) {
 
 export default function Sidebar() {
   const {
-    fileTree, vaultPath, activeFilePath,
-    openVaultDialog, tags, createNote,
+    fileTree, vaultPath, activeFilePath, savedVaults,
+    openVaultDialog, openSavedVault, tags, createNote,
     createNoteIn, createFolderIn, renameFile, deleteFile, duplicateFile,
   } = useVaultStore();
   const { openNoteTab, closeTabForPath, renameTabPath } = useTabStore();
@@ -174,8 +174,8 @@ export default function Sidebar() {
   return (
     <div className="sidebar-inner">
       <div className="sidebar-header">
-        <button className="open-vault-btn" onClick={openVaultDialog} title="Open Vault">
-          {vaultPath ? truncatePath(vaultPath) : 'Open Vault'}
+        <button className="open-vault-btn" onClick={openVaultDialog} title="Open a new vault">
+          Open New Vault
         </button>
         {vaultPath && (
           <button
@@ -187,7 +187,6 @@ export default function Sidebar() {
           </button>
         )}
       </div>
-
       {isCreating && (
         <div className="new-note-input-row">
           <input
@@ -292,6 +291,28 @@ export default function Sidebar() {
           })()
         )}
       </div>
+      {savedVaults.length > 0 && (
+        <div className="vault-switch-row">
+          <select
+            className="vault-switch-select"
+            value={vaultPath ?? ''}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next && next !== vaultPath) {
+                openSavedVault(next);
+              }
+            }}
+            title="Switch vault"
+          >
+            {!vaultPath && <option value="">Switch vault…</option>}
+            {savedVaults.map((path) => (
+              <option key={path} value={path}>
+                {truncatePath(path)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {contextMenu && (
         <ContextMenu

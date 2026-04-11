@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
+import type React from 'react';
 import { EditorView, basicSetup } from 'codemirror';
 import { markdown } from '@codemirror/lang-markdown';
 import { keymap } from '@codemirror/view';
@@ -30,7 +31,10 @@ export default function EditorPane() {
   const colorCompartment = useRef(new Compartment());
   const fontCompartment = useRef(new Compartment());
   const previewRef = useRef<HTMLDivElement>(null);
+  const editorMainRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('split');
+  const [splitPos, setSplitPos] = useState<number | null>(null);
+  const splitDragRef = useRef<{ startX: number; startPos: number; containerWidth: number } | null>(null);
 
   // Auto-save after 1 second of inactivity
   const scheduleAutoSave = useCallback((path: string, content: string) => {
@@ -158,6 +162,31 @@ export default function EditorPane() {
     return () => window.removeEventListener('outline:navigate', handler);
   }, [viewMode]);
 
+  const handleSplitResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const container = editorMainRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const currentPos = splitPos ?? rect.width / 2;
+    splitDragRef.current = { startX: e.clientX, startPos: currentPos, containerWidth: rect.width };
+    const onMove = (ev: MouseEvent) => {
+      if (!splitDragRef.current) return;
+      const delta = ev.clientX - splitDragRef.current.startX;
+      const newPos = Math.max(200, Math.min(
+        splitDragRef.current.containerWidth - 200,
+        splitDragRef.current.startPos + delta,
+      ));
+      setSplitPos(newPos);
+    };
+    const onUp = () => {
+      splitDragRef.current = null;
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }, [splitPos]);
+
   if (!activeFilePath) {
     return (
       <div className="editor-empty">
@@ -177,7 +206,7 @@ export default function EditorPane() {
             <button
               key={mode}
               className={viewMode === mode ? 'active' : ''}
-              onClick={() => setViewMode(mode)}
+              onClick={() => { setViewMode(mode); setSplitPos(null); }}
             >
               {mode}
             </button>
@@ -186,18 +215,26 @@ export default function EditorPane() {
       </div>
 
       <div className="editor-content">
-        <div className="editor-main">
+        <div className="editor-main" ref={editorMainRef}>
           <div
             ref={editorRef}
             className="cm-container"
-            style={{ display: viewMode === 'preview' ? 'none' : 'flex' }}
+            style={{
+              display: viewMode === 'preview' ? 'none' : 'flex',
+              ...(viewMode === 'split' && splitPos !== null
+                ? { flex: 'none', width: splitPos }
+                : { flex: 1 }),
+            }}
           />
+          {viewMode === 'split' && (
+            <div className="resize-handle resize-handle--col" onMouseDown={handleSplitResizeStart} />
+          )}
           {(viewMode === 'preview' || viewMode === 'split') && (
             <Preview
               ref={previewRef}
               content={activeFileContent}
               onWikiLinkClick={(target) => navigateToWikiLink(target)}
-              style={{ flex: viewMode === 'split' ? '1' : undefined }}
+              style={{ flex: 1 }}
             />
           )}
         </div>

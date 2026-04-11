@@ -99,9 +99,8 @@ body {
 }
 
 .sidebar {
-  width: var(--sidebar-width);
   min-width: 160px;
-  max-width: 400px;
+  max-width: 500px;
   border-right: 1px solid var(--border);
   background: var(--bg-surface);
   display: flex;
@@ -118,13 +117,34 @@ body {
 }
 
 .outline-shell {
-  width: 280px;
+  min-width: 160px;
+  max-width: 500px;
   border-left: 1px solid var(--border);
   background: var(--bg-surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   flex-shrink: 0;
+}
+
+/* ─── Resize handles ─────────────────────────────────────────────────────── */
+
+.resize-handle {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  transition: background 0.15s;
+}
+
+.resize-handle--col {
+  width: 1px;
+  cursor: col-resize;
+  background: transparent;
+}
+
+.resize-handle--col:hover,
+.resize-handle--col:active {
+  background: var(--accent);
 }
 
 /* ─── Tab bar ────────────────────────────────────────────────────────────── */

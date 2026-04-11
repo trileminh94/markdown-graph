@@ -25,6 +25,10 @@ export default function AppShell() {
   const [quickOpenOpen, setQuickOpenOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(240);
+  const [outlineWidth, setOutlineWidth] = useState(280);
+  const sidebarDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const outlineDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -85,6 +89,40 @@ export default function AppShell() {
     }
   }, [activeTab?.type]);
 
+  const handleSidebarResizeStart = useCallback((e: ReactMouseEvent) => {
+    e.preventDefault();
+    sidebarDragRef.current = { startX: e.clientX, startWidth: sidebarWidth };
+    const onMove = (ev: globalThis.MouseEvent) => {
+      if (!sidebarDragRef.current) return;
+      const delta = ev.clientX - sidebarDragRef.current.startX;
+      setSidebarWidth(Math.max(160, Math.min(500, sidebarDragRef.current.startWidth + delta)));
+    };
+    const onUp = () => {
+      sidebarDragRef.current = null;
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }, [sidebarWidth]);
+
+  const handleOutlineResizeStart = useCallback((e: ReactMouseEvent) => {
+    e.preventDefault();
+    outlineDragRef.current = { startX: e.clientX, startWidth: outlineWidth };
+    const onMove = (ev: globalThis.MouseEvent) => {
+      if (!outlineDragRef.current) return;
+      const delta = outlineDragRef.current.startX - ev.clientX;
+      setOutlineWidth(Math.max(160, Math.min(500, outlineDragRef.current.startWidth + delta)));
+    };
+    const onUp = () => {
+      outlineDragRef.current = null;
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }, [outlineWidth]);
+
   const handleTitleBarMouseDown = useCallback((e: ReactMouseEvent<HTMLElement>) => {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
@@ -144,9 +182,12 @@ export default function AppShell() {
             onSettings={() => setSettingsOpen(true)}
           />
           {!isSidebarCollapsed && (
-            <div className="sidebar">
-              <Sidebar />
-            </div>
+            <>
+              <div className="sidebar" style={{ width: sidebarWidth }}>
+                <Sidebar />
+              </div>
+              <div className="resize-handle resize-handle--col" onMouseDown={handleSidebarResizeStart} />
+            </>
           )}
           <div className="main-area">
             {vaultPath ? (
@@ -166,9 +207,12 @@ export default function AppShell() {
             )}
           </div>
           {isOutlineOpen && activeTab?.type === 'note' && (
-            <div className="outline-shell">
-              <OutlinePanel filePath={activeFilePath} content={activeFileContent} />
-            </div>
+            <>
+              <div className="resize-handle resize-handle--col" onMouseDown={handleOutlineResizeStart} />
+              <div className="outline-shell" style={{ width: outlineWidth }}>
+                <OutlinePanel filePath={activeFilePath} content={activeFileContent} />
+              </div>
+            </>
           )}
         </div>
       </div>

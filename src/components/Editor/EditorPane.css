@@ -84,3 +84,16 @@
   flex: 1;
   height: 100%;
 }
+
+.editor-main .resize-handle--col {
+  width: 1px;
+  cursor: col-resize;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.editor-main .resize-handle--col:hover,
+.editor-main .resize-handle--col:active {
+  background: var(--accent);
+}

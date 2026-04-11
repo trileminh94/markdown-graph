@@ -15,13 +15,15 @@ import type { Tab } from '../../stores/tabStore';
 import './AppShell.css';
 
 export default function AppShell() {
-  const { vaultPath, subscribeToFileChanges } = useVaultStore();
+  const { vaultPath, subscribeToFileChanges, activeFilePath, activeFileContent } = useVaultStore();
   const { tabs, activeTabId, openGraphTab, closeTab, setActiveTab } = useTabStore();
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? null;
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [quickOpenOpen, setQuickOpenOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isOutlineOpen, setIsOutlineOpen] = useState(false);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -76,11 +78,26 @@ export default function AppShell() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
+  useEffect(() => {
+    if (activeTab?.type !== 'note') {
+      setIsOutlineOpen(false);
+    }
+  }, [activeTab?.type]);
+
   return (
     <PluginManagerProvider>
       <div className="app-shell">
         <div className="title-bar-row">
           <div className="traffic-lights-spacer" data-tauri-drag-region />
+          {vaultPath && (
+            <button
+              className={`title-bar-icon-btn ${isSidebarCollapsed ? 'active' : ''}`}
+              onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+              title={isSidebarCollapsed ? 'Expand vault folder view' : 'Collapse vault folder view'}
+            >
+              ☰
+            </button>
+          )}
           {vaultPath && (
             <TabBar
               tabs={tabs}
@@ -91,6 +108,15 @@ export default function AppShell() {
             />
           )}
           <div className="title-bar-drag" data-tauri-drag-region />
+          {vaultPath && activeTab?.type === 'note' && (
+            <button
+              className={`title-bar-icon-btn ${isOutlineOpen ? 'active' : ''}`}
+              onClick={() => setIsOutlineOpen((open) => !open)}
+              title={isOutlineOpen ? 'Hide outline' : 'Show outline'}
+            >
+              Outline
+            </button>
+          )}
         </div>
         <div className="shell-body">
           <ActivityBar
@@ -99,9 +125,11 @@ export default function AppShell() {
             onCommandPalette={() => setCommandPaletteOpen(true)}
             onSettings={() => setSettingsOpen(true)}
           />
-          <div className="sidebar">
-            <Sidebar />
-          </div>
+          {!isSidebarCollapsed && (
+            <div className="sidebar">
+              <Sidebar />
+            </div>
+          )}
           <div className="main-area">
             {vaultPath ? (
               <div className="view-content">
@@ -120,6 +148,11 @@ export default function AppShell() {
               />
             )}
           </div>
+          {isOutlineOpen && activeTab?.type === 'note' && (
+            <div className="outline-shell">
+              <OutlinePanel filePath={activeFilePath} content={activeFileContent} />
+            </div>
+          )}
         </div>
       </div>
 
@@ -206,6 +239,72 @@ function Welcome({ onSettings }: { onSettings: () => void; onOpen?: () => void }
       <button className="welcome-settings" onClick={onSettings}>Settings</button>
     </div>
   );
+}
+
+interface OutlinePanelProps {
+  filePath: string | null;
+  content: string;
+}
+
+function OutlinePanel({ filePath, content }: OutlinePanelProps) {
+  const headings = extractOutlineHeadings(content);
+
+  return (
+    <div className="outline-panel">
+      <div className="outline-header">Outline</div>
+      <div className="outline-content">
+        {!filePath ? (
+          <div className="outline-empty">No file selected</div>
+        ) : headings.length === 0 ? (
+          <div className="outline-empty">No headings in this file</div>
+        ) : (
+          headings.map((heading) => (
+            <div
+              key={`${heading.line}-${heading.text}`}
+              className="outline-item"
+              style={{ paddingLeft: `${10 + (heading.level - 1) * 12}px` }}
+              title={heading.text}
+            >
+              {heading.text}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface OutlineHeading {
+  level: number;
+  text: string;
+  line: number;
+}
+
+function extractOutlineHeadings(content: string): OutlineHeading[] {
+  const lines = content.split('\n');
+  const headings: OutlineHeading[] = [];
+  let inCodeBlock = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.trim().startsWith('```')) {
+      inCodeBlock = !inCodeBlock;
+      continue;
+    }
+
+    if (inCodeBlock) continue;
+
+    const match = line.match(/^(#{1,6})\s+(.+?)\s*$/);
+    if (!match) continue;
+
+    headings.push({
+      level: match[1].length,
+      text: match[2].trim(),
+      line: i + 1,
+    });
+  }
+
+  return headings;
 }
 
 // ---------------------------------------------------------------------------

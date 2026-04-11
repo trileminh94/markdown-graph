@@ -40,7 +40,7 @@
 }
 
 .graph-svg g.node circle.pinned {
-  stroke: #f5a97f;
+  stroke: var(--peach);
   stroke-width: 2px;
 }
 

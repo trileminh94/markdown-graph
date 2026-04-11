@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use tauri::State;
+use tauri::{Manager, State};
 
 use crate::vault::index::{BacklinkEntry, GraphData};
 use crate::vault::{FileEntry, TagCount, VaultManager};
@@ -58,4 +58,12 @@ pub async fn get_file_tree(
     state: State<'_, VaultManager>,
 ) -> Result<FileEntry, String> {
     state.get_file_tree()
+}
+
+#[tauri::command]
+pub async fn get_app_data_dir(app: tauri::AppHandle) -> Result<String, String> {
+    app.path()
+        .app_data_dir()
+        .map(|p| p.to_string_lossy().to_string())
+        .map_err(|e| e.to_string())
 }

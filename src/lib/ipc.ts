@@ -57,6 +57,9 @@ export const ipc = {
 
   getFileTree: (): Promise<FileEntry> =>
     invoke('get_file_tree'),
+
+  getAppDataDir: (): Promise<string> =>
+    invoke('get_app_data_dir'),
 };
 
 export const events = {

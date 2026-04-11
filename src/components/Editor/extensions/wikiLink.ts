@@ -78,13 +78,13 @@ function buildDecorations(view: EditorView): DecorationSet {
 /** CSS to inject into CodeMirror for wiki-link styling */
 export const wikiLinkTheme = EditorView.baseTheme({
   '.cm-wiki-link': {
-    color: '#8aadf4',
+    color: 'var(--accent)',
     cursor: 'pointer',
     textDecoration: 'none',
-    borderBottom: '1px solid #5b6fa8',
+    borderBottom: '1px solid var(--accent-dim)',
     '&:hover': {
-      color: '#b7c5f2',
-      borderBottomColor: '#8aadf4',
+      opacity: '0.85',
+      borderBottomColor: 'var(--accent)',
     },
   },
 });

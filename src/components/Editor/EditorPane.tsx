@@ -4,20 +4,30 @@ import { markdown } from '@codemirror/lang-markdown';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { keymap } from '@codemirror/view';
 import { defaultKeymap } from '@codemirror/commands';
+import { Compartment } from '@codemirror/state';
 import { useVaultStore } from '../../stores/vaultStore';
-import { wikiLinkPlugin, wikiLinkTheme, WIKI_LINK_CLICK } from './extensions/wikiLink';
+import { WIKI_LINK_CLICK } from './extensions/wikiLink';
+import { usePluginRegistry } from '../../plugins/PluginManagerContext';
+import { useSettingsStore } from '../../stores/settingsStore';
 import BacklinkPanel from './BacklinkPanel';
 import Preview from './Preview';
 import './EditorPane.css';
+
+import type { FileEntry } from '../../lib/ipc';
 
 type ViewMode = 'editor' | 'preview' | 'split';
 
 export default function EditorPane() {
   const { activeFilePath, activeFileContent, setContent, saveFile } = useVaultStore();
   const { setActiveFile } = useVaultStore();
+  const { editorFontSize, editorFontFamily } = useSettingsStore();
+  const registry = usePluginRegistry();
+
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pluginCompartment = useRef(new Compartment());
+  const fontCompartment = useRef(new Compartment());
   const [viewMode, setViewMode] = useState<ViewMode>('split');
 
   // Auto-save after 1 second of inactivity
@@ -32,7 +42,6 @@ export default function EditorPane() {
   useEffect(() => {
     if (!editorRef.current) return;
 
-    // Destroy previous editor
     if (viewRef.current) {
       viewRef.current.destroy();
       viewRef.current = null;
@@ -46,8 +55,8 @@ export default function EditorPane() {
         basicSetup,
         markdown(),
         oneDark,
-        wikiLinkPlugin,
-        wikiLinkTheme,
+        pluginCompartment.current.of(registry.editorExtensions),
+        fontCompartment.current.of(buildFontTheme(editorFontSize, editorFontFamily)),
         keymap.of([
           ...defaultKeymap,
           {
@@ -66,10 +75,6 @@ export default function EditorPane() {
             if (activeFilePath) scheduleAutoSave(activeFilePath, content);
           }
         }),
-        EditorView.theme({
-          '&': { height: '100%', fontSize: '14px' },
-          '.cm-scroller': { overflow: 'auto', fontFamily: "'JetBrains Mono', 'Fira Code', monospace" },
-        }),
       ],
       parent: editorRef.current,
     });
@@ -83,13 +88,28 @@ export default function EditorPane() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeFilePath]);
 
+  // Reconfigure plugin extensions without remounting the editor
+  useEffect(() => {
+    if (!viewRef.current) return;
+    viewRef.current.dispatch({
+      effects: pluginCompartment.current.reconfigure(registry.editorExtensions),
+    });
+  }, [registry.editorExtensions]);
+
+  // Reconfigure font settings without remounting the editor
+  useEffect(() => {
+    if (!viewRef.current) return;
+    viewRef.current.dispatch({
+      effects: fontCompartment.current.reconfigure(buildFontTheme(editorFontSize, editorFontFamily)),
+    });
+  }, [editorFontSize, editorFontFamily]);
+
   // Handle wiki-link clicks on the editor DOM
   useEffect(() => {
     const container = editorRef.current;
     if (!container) return;
     const handler = (e: Event) => {
       const custom = e as CustomEvent<{ target: string }>;
-      // Find the file in the vault by name
       navigateToWikiLink(custom.detail.target, setActiveFile);
     };
     container.addEventListener(WIKI_LINK_CLICK, handler);
@@ -144,17 +164,21 @@ export default function EditorPane() {
   );
 }
 
-import type { FileEntry } from '../../lib/ipc';
-
 function navigateToWikiLink(
   target: string,
   setActiveFile: (path: string) => Promise<void>
 ) {
-  // Access vault state outside of React render cycle using Zustand's getState
   const { fileTree } = useVaultStore.getState();
   if (!fileTree) return;
   const found = findFileByName(fileTree, target);
   if (found) setActiveFile(found);
+}
+
+function buildFontTheme(fontSize: number, fontFamily: string) {
+  return EditorView.theme({
+    '&': { height: '100%', fontSize: `${fontSize}px` },
+    '.cm-scroller': { overflow: 'auto', fontFamily },
+  });
 }
 
 function findFileByName(node: FileEntry, name: string): string | null {

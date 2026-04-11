@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect, KeyboardEvent } from 'react';
 import { useVaultStore } from '../../stores/vaultStore';
+import { usePluginRegistry } from '../../plugins/PluginManagerContext';
 import type { FileEntry } from '../../lib/ipc';
 import './Sidebar.css';
 
 export default function Sidebar() {
   const { fileTree, vaultPath, activeFilePath, setActiveFile, openVaultDialog, tags, createNote } = useVaultStore();
-  const [activeTab, setActiveTab] = useState<'files' | 'tags'>('files');
+  const { sidebarPanels } = usePluginRegistry();
+  const [activeTab, setActiveTab] = useState<'files' | 'tags' | string>('files');
   const [isCreating, setIsCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -78,6 +80,16 @@ export default function Sidebar() {
         >
           Tags
         </button>
+        {sidebarPanels.map((panel) => (
+          <button
+            key={panel.id}
+            className={activeTab === panel.id ? 'active' : ''}
+            onClick={() => setActiveTab(panel.id)}
+            title={panel.title}
+          >
+            {panel.icon ?? panel.title}
+          </button>
+        ))}
       </div>
 
       <div className="sidebar-content">
@@ -92,7 +104,7 @@ export default function Sidebar() {
           ) : (
             <div className="sidebar-empty">No vault open</div>
           )
-        ) : (
+        ) : activeTab === 'tags' ? (
           <div className="tag-list">
             {tags.length === 0 ? (
               <div className="sidebar-empty">No tags found</div>
@@ -107,6 +119,11 @@ export default function Sidebar() {
                 ))
             )}
           </div>
+        ) : (
+          (() => {
+            const panel = sidebarPanels.find((p) => p.id === activeTab);
+            return panel ? <panel.component /> : null;
+          })()
         )}
       </div>
     </div>

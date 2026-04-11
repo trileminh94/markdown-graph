@@ -22,10 +22,14 @@ impl VaultWatcher {
                         .into_iter()
                         .map(|e| e.path)
                         .filter(|p| {
-                            p.extension()
-                                .and_then(|e| e.to_str())
-                                .map(|e| e == "md")
-                                .unwrap_or(false)
+                            // Pass through .md files, directories, and deleted items
+                            // (deleted items won't satisfy is_dir(), so check extension absence too)
+                            p.is_dir()
+                                || p.extension().is_none()
+                                || p.extension()
+                                    .and_then(|e| e.to_str())
+                                    .map(|e| e == "md")
+                                    .unwrap_or(false)
                         })
                         .collect();
                     if !paths.is_empty() {

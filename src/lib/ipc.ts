@@ -65,4 +65,7 @@ export const ipc = {
 export const events = {
   onFileIndexed: (cb: (path: string) => void) =>
     listen<string>('file-indexed', (e) => cb(e.payload)),
+
+  onFileTreeChanged: (cb: () => void) =>
+    listen('file-tree-changed', () => cb()),
 };

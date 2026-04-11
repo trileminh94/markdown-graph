@@ -82,6 +82,8 @@ impl VaultManager {
             };
 
             for changed_paths in rx {
+                let mut tree_changed = false;
+
                 for path in changed_paths {
                     // Skip app-originated writes
                     {
@@ -91,24 +93,40 @@ impl VaultManager {
                         }
                     }
 
-                    let node = if path.exists() {
-                        fs::read_to_string(&path)
-                            .ok()
-                            .map(|content| index_file(&path, &content))
-                    } else {
-                        None
-                    };
+                    let is_md = path
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .map(|e| e == "md")
+                        .unwrap_or(false);
 
-                    {
-                        let mut idx = index_clone.lock().unwrap();
-                        match node {
-                            Some(n) => idx.insert(n),
-                            None => idx.remove(&path),
+                    if is_md {
+                        let node = if path.exists() {
+                            fs::read_to_string(&path)
+                                .ok()
+                                .map(|content| index_file(&path, &content))
+                        } else {
+                            None
+                        };
+
+                        {
+                            let mut idx = index_clone.lock().unwrap();
+                            match node {
+                                Some(n) => idx.insert(n),
+                                None => idx.remove(&path),
+                            }
+                            idx.recompute();
                         }
-                        idx.recompute();
-                    }
 
-                    let _ = app_clone.emit("file-indexed", path.to_string_lossy().to_string());
+                        let _ = app_clone.emit("file-indexed", path.to_string_lossy().to_string());
+                        tree_changed = true;
+                    } else {
+                        // Directory renamed, created, or deleted
+                        tree_changed = true;
+                    }
+                }
+
+                if tree_changed {
+                    let _ = app_clone.emit("file-tree-changed", ());
                 }
             }
         });

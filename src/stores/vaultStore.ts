@@ -90,10 +90,23 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   },
 
   subscribeToFileChanges: async () => {
-    const unlisten = await events.onFileIndexed(async (_changedPath) => {
-      // Refresh graph data when any file is indexed externally
-      await get().refreshGraphData();
+    const unlistenFile = await events.onFileIndexed(async (_changedPath) => {
+      const [fileTree, graphData, tags] = await Promise.all([
+        ipc.getFileTree(),
+        ipc.getGraphData(),
+        ipc.getAllTags(),
+      ]);
+      set({ fileTree, graphData, tags });
     });
-    return unlisten;
+
+    const unlistenTree = await events.onFileTreeChanged(async () => {
+      const fileTree = await ipc.getFileTree();
+      set({ fileTree });
+    });
+
+    return () => {
+      unlistenFile();
+      unlistenTree();
+    };
   },
 }));

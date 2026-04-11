@@ -3,14 +3,16 @@ import { readTextFile, writeTextFile, mkdir, exists } from '@tauri-apps/plugin-f
 import { ipc } from '../lib/ipc';
 
 export interface Settings {
-  theme: string;
+  appTheme: string;
+  editorTheme: string;
   enabledPlugins: string[];
   editorFontSize: number;
   editorFontFamily: string;
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  theme: 'catppuccin-mocha',
+  appTheme: 'catppuccin-mocha',
+  editorTheme: 'catppuccin-mocha',
   enabledPlugins: [],
   editorFontSize: 14,
   editorFontFamily: 'monospace',
@@ -23,7 +25,8 @@ interface SettingsState extends Settings {
   loaded: boolean;
 
   loadSettings: () => Promise<void>;
-  setTheme: (theme: string) => void;
+  setAppTheme: (theme: string) => void;
+  setEditorTheme: (theme: string) => void;
   setEditorFontSize: (size: number) => void;
   setEditorFontFamily: (family: string) => void;
   setPluginEnabled: (pluginId: string, enabled: boolean) => void;
@@ -43,7 +46,8 @@ function scheduleSave(getState: () => SettingsState) {
 
 async function persistSettings(appDataDir: string, state: SettingsState) {
   const settings: Settings = {
-    theme: state.theme,
+    appTheme: state.appTheme,
+    editorTheme: state.editorTheme,
     enabledPlugins: state.enabledPlugins,
     editorFontSize: state.editorFontSize,
     editorFontFamily: state.editorFontFamily,
@@ -79,9 +83,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
       if (fileExists) {
         const raw = await readTextFile(settingsPath);
-        const parsed: Partial<Settings> = JSON.parse(raw);
+        const parsed = JSON.parse(raw) as Partial<Settings> & { theme?: string };
+        const legacyTheme = parsed.theme ?? DEFAULT_SETTINGS.appTheme;
         set({
-          theme: parsed.theme ?? DEFAULT_SETTINGS.theme,
+          appTheme: parsed.appTheme ?? legacyTheme,
+          editorTheme: parsed.editorTheme ?? legacyTheme,
           enabledPlugins: parsed.enabledPlugins ?? DEFAULT_SETTINGS.enabledPlugins,
           editorFontSize: parsed.editorFontSize ?? DEFAULT_SETTINGS.editorFontSize,
           editorFontFamily: parsed.editorFontFamily ?? DEFAULT_SETTINGS.editorFontFamily,
@@ -96,8 +102,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
-  setTheme: (theme) => {
-    set({ theme });
+  setAppTheme: (appTheme) => {
+    set({ appTheme });
+    scheduleSave(get);
+  },
+
+  setEditorTheme: (editorTheme) => {
+    set({ editorTheme });
     scheduleSave(get);
   },
 

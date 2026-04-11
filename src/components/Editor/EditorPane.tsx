@@ -20,7 +20,7 @@ type ViewMode = 'editor' | 'preview' | 'split';
 
 export default function EditorPane() {
   const { activeFilePath, activeFileContent, setContent, saveFile } = useVaultStore();
-  const { theme, editorFontSize, editorFontFamily } = useSettingsStore();
+  const { editorTheme, editorFontSize, editorFontFamily } = useSettingsStore();
   const registry = usePluginRegistry();
 
   const editorRef = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ export default function EditorPane() {
         basicSetup,
         markdown(),
         pluginCompartment.current.of(registry.editorExtensions),
-        colorCompartment.current.of(buildEditorTheme(theme)),
+        colorCompartment.current.of(buildEditorTheme(editorTheme)),
         fontCompartment.current.of(buildFontTheme(editorFontSize, editorFontFamily)),
         keymap.of([
           ...defaultKeymap,
@@ -101,9 +101,9 @@ export default function EditorPane() {
   useEffect(() => {
     if (!viewRef.current) return;
     viewRef.current.dispatch({
-      effects: colorCompartment.current.reconfigure(buildEditorTheme(theme)),
+      effects: colorCompartment.current.reconfigure(buildEditorTheme(editorTheme)),
     });
-  }, [theme]);
+  }, [editorTheme]);
 
   // Reconfigure font settings without remounting the editor
   useEffect(() => {
@@ -243,9 +243,9 @@ function isDarkTheme(hexColor: string) {
   const normalized =
     hex.length === 3
       ? hex
-          .split('')
-          .map((c) => `${c}${c}`)
-          .join('')
+        .split('')
+        .map((c) => `${c}${c}`)
+        .join('')
       : hex;
   const value = Number.parseInt(normalized, 16);
   if (Number.isNaN(value)) return true;

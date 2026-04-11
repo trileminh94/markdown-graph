@@ -69,6 +69,18 @@ export function useDefaultCommands({ setSettingsOpen, setQuickOpenOpen }: Option
         category: 'View',
         callback: () => useTabStore.getState().openGraphTab(),
       },
+      {
+        id: 'theme.select-app-ui',
+        name: 'Theme: App UI Theme',
+        category: 'Theme',
+        callback: () => undefined,
+      },
+      {
+        id: 'theme.select-editor',
+        name: 'Theme: Editor Theme',
+        category: 'Theme',
+        callback: () => undefined,
+      },
     ];
 
     for (const cmd of defaults) {
@@ -80,7 +92,7 @@ export function useDefaultCommands({ setSettingsOpen, setQuickOpenOpen }: Option
         unregisterCommand(cmd.id);
       }
     };
-  // setSettingsOpen and setQuickOpenOpen are stable useState setters
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // setSettingsOpen and setQuickOpenOpen are stable useState setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registerCommand, unregisterCommand]);
 }

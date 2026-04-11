@@ -54,43 +54,29 @@ export default function SettingsModal({ onClose }: Props) {
 }
 
 function AppearanceTab() {
-  const { theme, editorFontSize, editorFontFamily, setTheme, setEditorFontSize, setEditorFontFamily } =
-    useSettingsStore();
+  const {
+    appTheme,
+    editorTheme,
+    editorFontSize,
+    editorFontFamily,
+    setAppTheme,
+    setEditorTheme,
+    setEditorFontSize,
+    setEditorFontFamily,
+  } = useSettingsStore();
 
   return (
     <div className="settings-section">
       <h2>Appearance</h2>
 
       <div className="settings-field">
-        <label>Theme</label>
-        <div className="theme-grid">
-          {THEMES.map((t) => (
-            <button
-              type="button"
-              key={t.id}
-              className={`theme-card ${theme === t.id ? 'active' : ''}`}
-              onClick={() => setTheme(t.id)}
-            >
-              <div
-                className="theme-preview"
-                style={{
-                  background: t.bg,
-                  border: `2px solid ${theme === t.id ? t.accent : t.border}`,
-                }}
-              >
-                <div className="theme-preview-sidebar" style={{ background: t.bgSurface }} />
-                <div className="theme-preview-content">
-                  <div className="theme-preview-line" style={{ background: t.text, width: '60%' }} />
-                  <div className="theme-preview-line" style={{ background: t.textMuted, width: '80%' }} />
-                  <div className="theme-preview-line" style={{ background: t.accent, width: '40%' }} />
-                </div>
-              </div>
-              <span className="theme-name" style={{ color: theme === t.id ? 'var(--accent)' : 'var(--text-muted)' }}>
-                {t.name}
-              </span>
-            </button>
-          ))}
-        </div>
+        <label>App UI theme</label>
+        <ThemePicker selectedTheme={appTheme} onSelectTheme={setAppTheme} />
+      </div>
+
+      <div className="settings-field">
+        <label>Editor theme</label>
+        <ThemePicker selectedTheme={editorTheme} onSelectTheme={setEditorTheme} />
       </div>
 
       <div className="settings-field">
@@ -120,6 +106,47 @@ function AppearanceTab() {
           <option value="'Source Code Pro', monospace">Source Code Pro</option>
         </select>
       </div>
+    </div>
+  );
+}
+
+interface ThemePickerProps {
+  selectedTheme: string;
+  onSelectTheme: (themeId: string) => void;
+}
+
+function ThemePicker({ selectedTheme, onSelectTheme }: ThemePickerProps) {
+  return (
+    <div className="theme-grid">
+      {THEMES.map((t) => (
+        <button
+          type="button"
+          key={t.id}
+          className={`theme-card ${selectedTheme === t.id ? 'active' : ''}`}
+          onClick={() => onSelectTheme(t.id)}
+        >
+          <div
+            className="theme-preview"
+            style={{
+              background: t.bg,
+              border: `2px solid ${selectedTheme === t.id ? t.accent : t.border}`,
+            }}
+          >
+            <div className="theme-preview-sidebar" style={{ background: t.bgSurface }} />
+            <div className="theme-preview-content">
+              <div className="theme-preview-line" style={{ background: t.text, width: '60%' }} />
+              <div className="theme-preview-line" style={{ background: t.textMuted, width: '80%' }} />
+              <div className="theme-preview-line" style={{ background: t.accent, width: '40%' }} />
+            </div>
+          </div>
+          <span
+            className="theme-name"
+            style={{ color: selectedTheme === t.id ? 'var(--accent)' : 'var(--text-muted)' }}
+          >
+            {t.name}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

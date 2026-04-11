@@ -7,7 +7,7 @@ import { getTheme } from './index';
  * Also loads any user CSS snippets from <app_data_dir>/themes/*.css.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme: themeId, appDataDir, loaded } = useSettingsStore();
+  const { appTheme: themeId, appDataDir, loaded } = useSettingsStore();
   const styleRef = useRef<HTMLStyleElement | null>(null);
   const snippetRef = useRef<HTMLStyleElement | null>(null);
 

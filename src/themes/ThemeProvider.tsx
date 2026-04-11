@@ -52,11 +52,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     });
   }, [loaded, appDataDir]);
 
-  // Cleanup on unmount
+  // Cleanup on unmount.
+  // Must null out the refs after removal so that if React remounts the component
+  // (e.g. in StrictMode) the useLayoutEffect above recreates the <style> element
+  // in the document rather than writing to a detached node.
   useEffect(() => {
     return () => {
       styleRef.current?.remove();
+      styleRef.current = null;
       snippetRef.current?.remove();
+      snippetRef.current = null;
     };
   }, []);
 

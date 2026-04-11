@@ -95,6 +95,15 @@ export default function CommandPalette({ onClose }: Props) {
       if (themeMode) {
         const selectedTheme = filteredThemes[index];
         if (!selectedTheme) return;
+        // Explicitly apply the selected theme before closing — the preview useEffect
+        // runs asynchronously after paint, so it may not have fired yet if the user
+        // clicked directly (especially for app theme where the preview is hidden
+        // behind the palette backdrop).
+        if (themeMode === 'app') {
+          setAppTheme(selectedTheme.id);
+        } else {
+          setEditorTheme(selectedTheme.id);
+        }
         closePalette(true);
         return;
       }
@@ -111,7 +120,7 @@ export default function CommandPalette({ onClose }: Props) {
       onClose();
       Promise.resolve(cmd.callback()).catch(console.error);
     },
-    [closePalette, enterThemeMode, filtered, filteredThemes, onClose, themeMode]
+    [closePalette, enterThemeMode, filtered, filteredThemes, onClose, setAppTheme, setEditorTheme, themeMode]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
